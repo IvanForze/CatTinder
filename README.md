@@ -1,17 +1,96 @@
-# cattinder
+# CatTinder
 
-A new Flutter project.
+## 1. Описание приложения
 
-## Getting Started
+Мобильное Flutter-приложение для просмотра случайных котов и каталога пород на основе [TheCatAPI](https://developers.thecatapi.com/). На главном экране пользователь оценивает котов свайпами или кнопками и может открыть карточку с подробностями о породе. На второй вкладке доступен каталог всех пород с поиском и детальной информацией.
 
-This project is a starting point for a Flutter application.
+## 2. Выполненный функционал
 
-A few resources to get you started if this is your first Flutter project:
+- **Главный экран (`Котики`):**
+  - загрузка случайных котов (`/images/search?has_breeds=1`) с отображением фото и названия породы;
+  - свайп вправо (лайк) и влево (пропуск) через `flutter_card_swiper`, а также кнопки лайк/пропуск с тем же результатом;
+  - счётчик лайков в верхней панели;
+  - защита от двойных свайпов и быстрых повторных нажатий (индексная проверка в `SwipeController` + cooldown 300 мс на кнопках);
+  - тап по карточке открывает полноэкранный modal sheet с тем же фото и полной информацией о породе; закрытие и системный `Back` не меняют текущего кота и не сбрасывают счётчик.
+- **Каталог пород (`Породы`):**
+  - переключение через нижний tab bar с сохранением состояния обеих вкладок (`IndexedStack`);
+  - загрузка списка пород (`/breeds`), локальный поиск по названию и стране, pull-to-refresh;
+  - тап по породе открывает полноэкранный modal sheet с фото, описанием и характеристиками (происхождение, продолжительность жизни, вес, характер, шкалы 1–5).
+- **Надёжность и конфигурация:**
+  - `CAT_API_KEY` и `CAT_API_BASE_URL` передаются через `--dart-define` / `--dart-define-from-file` (`String.fromEnvironment`), `config.json` в `.gitignore`, в репозитории лежит `config.example.json`;
+  - таймауты запросов 8 с в `Dio`, обработка отсутствия сети, HTTP-ошибок (401/403/429/5xx), пустого ответа, кота без породы, ошибок загрузки картинок (`CachedNetworkImage`) и ухода с экрана во время запроса (`mounted` / `_isDisposed`);
+  - при ошибке показывается понятное сообщение и кнопка «Повторить», счётчик лайков и загруженный список пород сохраняются.
+- **Дополнительно и оформление:**
+  - собственная иконка приложения (Android + Android Adaptive Icon + iOS) через `flutter_launcher_icons`;
+  - shimmer-скелетоны загрузки карточек, фото и списка пород;
+  - расставлены метки `Semantics(identifier: ...)` и `Key(...)` (`cat_card`, `cat_breed_name`, `like_button`, `dislike_button`, `like_counter`, `breeds_tab`, `retry_button`).
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## 3. Невыполненный функционал и известные проблемы
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Неизвестных проблем и невыполненных требований нет.
+
+## 4. Скриншоты и/или видео
+
+<!-- TODO: добавить актуальные скриншоты/видео (главный экран, детали кота, список пород, детали породы, состояние ошибки) -->
+
+| Главный экран | Детали кота | Каталог пород | Состояние ошибки |
+| --- | --- | --- | --- |
+| *(добавить скриншот)* | *(добавить скриншот)* | *(добавить скриншот)* | *(добавить скриншот)* |
+
+## 5. APK
+
+<!-- TODO: заменить <tag> на реальный тег GitHub Release на сдаваемом commit -->
+Прямая ссылка на release APK:
+https://github.com/IvanForze/CatTinder/releases/download/<tag>/app-release.apk
+
+## 6. Запуск и проверки
+
+- **Flutter:** `3.50.1` (channel `stable`), **Dart:** `3.14.0`
+
+### Конфигурация
+
+Создайте локальный `config.json` на основе [config.example.json](config.example.json) (файл `config.json` добавлен в `.gitignore`):
+
+```json
+{
+  "CAT_API_KEY": "YOUR_THECATAPI_KEY",
+  "CAT_API_BASE_URL": "https://api.thecatapi.com/v1"
+}
+```
+
+### Команды запуска и сборки
+
+```bash
+# Запуск с файлом конфигурации
+flutter run --dart-define-from-file=config.json
+
+# Запуск с явной передачей параметров
+flutter run \
+  --dart-define=CAT_API_KEY=YOUR_KEY \
+  --dart-define=CAT_API_BASE_URL=https://api.thecatapi.com/v1
+
+# Сборка release APK
+flutter build apk --release --dart-define-from-file=config.json
+```
+
+### Выполненные проверки
+
+- `dart format --output=none --set-exit-if-changed .` — без замечаний
+- `flutter analyze` — `No issues found!`
+- `flutter test` — 3/3 unit-тестов (`SwipeController`, `BreedsController`) пройдено
+- Ручная проверка сценариев и ревью — см. [docs/quality_gates_and_review.md](docs/quality_gates_and_review.md)
+
+## 7. Устройство приложения
+
+<!-- TODO: НАПИСАТЬ СВОИМИ СЛОВАМИ, БЕЗ ИИ (5–10 предложений):
+1. Где хранится состояние и кто его меняет.
+2. Что происходит от нажатия «лайк» (или свайпа) до обновления счётчика.
+3. Как устроены запросы к TheCatAPI.
+4. Как устроена обработка ошибок и сохранение данных при сбоях.
+-->
+
+## 8. Траектория и использование ИИ
+
+- **Траектория:** с агентом.
+- **Инструменты:** Antigravity (агент в IDE) использовался для генерации и рефакторинга UI-компонентов, контроллеров, моделей по схеме OpenAPI, настройки иконок и написания unit-тестов. Постановка задач, выбор визуальных решений, проверка на устройстве/эмуляторе и ревью изменений выполнялись вручную.
+- **Материалы процесса:** журнал quality gates и находок ревью — [docs/quality_gates_and_review.md](docs/quality_gates_and_review.md). *(Отдельная спецификация до первого коммита в Git-истории не фиксировалась — требования брались напрямую из ТЗ ДЗ-1.)*

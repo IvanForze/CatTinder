@@ -2,6 +2,7 @@ import 'package:cattinder/models/breed.dart';
 import 'package:cattinder/state/breeds_controller.dart';
 import 'package:cattinder/ui/sheets/breed_details_sheet.dart';
 import 'package:cattinder/ui/widgets/breeds/breed_list_tile.dart';
+import 'package:cattinder/ui/widgets/breeds/breeds_search_bar.dart';
 import 'package:cattinder/ui/widgets/common/error_state_view.dart';
 import 'package:cattinder/ui/widgets/common/shimmer_skeleton.dart';
 import 'package:material_ui/material_ui.dart';
@@ -34,6 +35,7 @@ class _BreedsScreenState extends State<BreedsScreen> {
     final controller = widget.breedsController;
 
     return Scaffold(
+      backgroundColor: Colors.black,
       resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
@@ -44,20 +46,24 @@ class _BreedsScreenState extends State<BreedsScreen> {
             final errorMessage = controller.errorMessage;
 
             if (controller.isLoading && breeds.isEmpty) {
-              return const BreedsListSkeleton();
+              return _buildRoundedSurface(child: const BreedsListSkeleton());
             }
 
             if (errorMessage != null && breeds.isEmpty) {
-              return ErrorStateView(
-                message: errorMessage,
-                onRetry: controller.retry,
+              return _buildRoundedSurface(
+                child: ErrorStateView(
+                  message: errorMessage,
+                  onRetry: controller.retry,
+                ),
               );
             }
 
             if (breeds.isEmpty) {
-              return ErrorStateView(
-                message: 'Список пород пуст. Попробуйте загрузить снова.',
-                onRetry: controller.retry,
+              return _buildRoundedSurface(
+                child: ErrorStateView(
+                  message: 'Список пород пуст. Попробуйте загрузить снова.',
+                  onRetry: controller.retry,
+                ),
               );
             }
 
@@ -77,77 +83,73 @@ class _BreedsScreenState extends State<BreedsScreen> {
             return Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-                  child: TextField(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  child: BreedsSearchBar(
                     controller: _searchController,
+                    query: _query,
                     onChanged: (value) {
                       setState(() {
                         _query = value;
                       });
                     },
-                    decoration: InputDecoration(
-                      hintText: 'Поиск по породе или стране...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _query.isNotEmpty
-                          ? IconButton(
-                              tooltip: 'Очистить',
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: () {
-                                _searchController.clear();
-                                setState(() {
-                                  _query = '';
-                                });
-                              },
-                            )
-                          : null,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      isDense: true,
-                    ),
+                    onClear: () {
+                      _searchController.clear();
+                      setState(() {
+                        _query = '';
+                      });
+                    },
                   ),
                 ),
                 Expanded(
-                  child: filteredBreeds.isEmpty
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              'По запросу «$_query» породы не найдены.',
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.bodyLarge,
+                  child: _buildRoundedSurface(
+                    child: filteredBreeds.isEmpty
+                        ? Center(
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: Text(
+                                'По запросу «$_query» породы не найдены.',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodyLarge,
+                              ),
+                            ),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: controller.retry,
+                            child: ListView.separated(
+                              keyboardDismissBehavior:
+                                  ScrollViewKeyboardDismissBehavior.onDrag,
+                              padding: EdgeInsets.fromLTRB(
+                                16,
+                                16,
+                                16,
+                                16 + MediaQuery.viewInsetsOf(context).bottom,
+                              ),
+                              itemCount: filteredBreeds.length,
+                              separatorBuilder: (context, _) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (context, index) {
+                                final breed = filteredBreeds[index];
+                                return BreedListTile(
+                                  breed: breed,
+                                  onTap: () => _openBreedDetails(breed),
+                                );
+                              },
                             ),
                           ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: controller.retry,
-                          child: ListView.separated(
-                            keyboardDismissBehavior:
-                                ScrollViewKeyboardDismissBehavior.onDrag,
-                            padding: EdgeInsets.fromLTRB(
-                              16,
-                              4,
-                              16,
-                              16 + MediaQuery.viewInsetsOf(context).bottom,
-                            ),
-                            itemCount: filteredBreeds.length,
-                            separatorBuilder: (context, _) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, index) {
-                              final breed = filteredBreeds[index];
-                              return BreedListTile(
-                                breed: breed,
-                                onTap: () => _openBreedDetails(breed),
-                              );
-                            },
-                          ),
-                        ),
+                  ),
                 ),
               ],
             );
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildRoundedSurface({required Widget child}) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(32),
+      child: ColoredBox(color: const Color(0xFF111114), child: child),
     );
   }
 }

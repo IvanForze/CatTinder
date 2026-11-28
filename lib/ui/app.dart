@@ -25,6 +25,7 @@ class CatTinderApp extends StatelessWidget {
       title: 'CatTinder',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
+        fontFamily: 'Manrope',
         colorScheme: colorScheme,
         brightness: Brightness.dark,
         scaffoldBackgroundColor: const Color(0xFF111114),
