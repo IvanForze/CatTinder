@@ -34,8 +34,8 @@ class _BreedsScreenState extends State<BreedsScreen> {
     final controller = widget.breedsController;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Породы')),
       body: SafeArea(
+        bottom: false,
         child: ListenableBuilder(
           listenable: controller,
           builder: (context, _) {
@@ -76,7 +76,7 @@ class _BreedsScreenState extends State<BreedsScreen> {
             return Column(
               children: [
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                   child: TextField(
                     controller: _searchController,
                     onChanged: (value) {

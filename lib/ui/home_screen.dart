@@ -42,12 +42,16 @@ class _HomeScreenState extends State<HomeScreen> {
               borderRadius: const BorderRadius.vertical(
                 bottom: Radius.circular(32),
               ),
-              child: IndexedStack(
-                index: _selectedIndex,
-                children: [
-                  SwipeScreen(swipeController: widget.swipeController),
-                  BreedsScreen(breedsController: widget.breedsController),
-                ],
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                child: IndexedStack(
+                  index: _selectedIndex,
+                  children: [
+                    SwipeScreen(swipeController: widget.swipeController),
+                    BreedsScreen(breedsController: widget.breedsController),
+                  ],
+                ),
               ),
             ),
           ),
