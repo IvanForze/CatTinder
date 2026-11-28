@@ -97,6 +97,7 @@ class CatTinderApp extends StatelessWidget {
           shadowColor: Colors.transparent,
           surfaceTintColor: Colors.transparent,
           backgroundColor: const Color(0xFF1E1E24),
+          shape: const StadiumBorder(),
           side: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
         ),
       ),

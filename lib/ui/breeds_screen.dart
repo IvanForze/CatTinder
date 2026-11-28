@@ -34,6 +34,7 @@ class _BreedsScreenState extends State<BreedsScreen> {
     final controller = widget.breedsController;
 
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         bottom: false,
         child: ListenableBuilder(
@@ -121,7 +122,14 @@ class _BreedsScreenState extends State<BreedsScreen> {
                       : RefreshIndicator(
                           onRefresh: controller.retry,
                           child: ListView.separated(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                            keyboardDismissBehavior:
+                                ScrollViewKeyboardDismissBehavior.onDrag,
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              4,
+                              16,
+                              16 + MediaQuery.viewInsetsOf(context).bottom,
+                            ),
                             itemCount: filteredBreeds.length,
                             separatorBuilder: (context, _) =>
                                 const SizedBox(height: 10),
@@ -144,92 +152,113 @@ class _BreedsScreenState extends State<BreedsScreen> {
   }
 }
 
-class _BreedListTile extends StatelessWidget {
+class _BreedListTile extends StatefulWidget {
   final Breed breed;
   final VoidCallback onTap;
 
   const _BreedListTile({required this.breed, required this.onTap});
 
   @override
+  State<_BreedListTile> createState() => _BreedListTileState();
+}
+
+class _BreedListTileState extends State<_BreedListTile> {
+  bool _isPressed = false;
+
+  void _setPressed(bool value) {
+    if (_isPressed == value) return;
+    setState(() {
+      _isPressed = value;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final breed = widget.breed;
     final imageUrl = breed.imageUrl;
     final origin = breed.origin;
     final temperament = breed.temperament;
 
-    return Card(
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        splashFactory: NoSplash.splashFactory,
-        splashColor: Colors.transparent,
-        highlightColor: Colors.transparent,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: imageUrl != null
-                      ? CachedNetworkImage(
-                          imageUrl: imageUrl,
-                          fit: BoxFit.cover,
-                          fadeInDuration: const Duration(milliseconds: 200),
-                          placeholder: (context, _) => const ShimmerBox(),
-                          errorWidget: (context, _, _) =>
-                              const _BreedAvatarFallback(),
-                        )
-                      : const _BreedAvatarFallback(),
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _setPressed(true),
+      onTapUp: (_) => _setPressed(false),
+      onTapCancel: () => _setPressed(false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _isPressed ? 0.965 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        child: Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    width: 64,
+                    height: 64,
+                    child: imageUrl != null
+                        ? CachedNetworkImage(
+                            imageUrl: imageUrl,
+                            fit: BoxFit.cover,
+                            fadeInDuration: const Duration(milliseconds: 200),
+                            placeholder: (context, _) => const ShimmerBox(),
+                            errorWidget: (context, _, _) =>
+                                const _BreedAvatarFallback(),
+                          )
+                        : const _BreedAvatarFallback(),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      breed.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (origin != null) ...[
-                      const SizedBox(height: 2),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        origin,
+                        breed.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.primary,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ],
-                    if (temperament != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        temperament,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+                      if (origin != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          origin,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
                         ),
-                      ),
+                      ],
+                      if (temperament != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          temperament,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ],
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
       ),

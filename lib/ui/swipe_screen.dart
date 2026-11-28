@@ -563,7 +563,7 @@ class _SwipeIconOverlay extends StatelessWidget {
   }
 }
 
-class _GlassCircleButton extends StatelessWidget {
+class _GlassCircleButton extends StatefulWidget {
   final IconData icon;
   final String tooltip;
   final Color iconColor;
@@ -583,49 +583,101 @@ class _GlassCircleButton extends StatelessWidget {
   });
 
   @override
+  State<_GlassCircleButton> createState() => _GlassCircleButtonState();
+}
+
+class _GlassCircleButtonState extends State<_GlassCircleButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pressController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pressController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 110),
+      reverseDuration: const Duration(milliseconds: 140),
+    );
+  }
+
+  @override
+  void dispose() {
+    _pressController.dispose();
+    super.dispose();
+  }
+
+  void _handleTapDown(TapDownDetails details) {
+    if (widget.onPressed == null) return;
+    _pressController.forward();
+  }
+
+  void _handleTapUp(TapUpDetails details) {
+    _pressController.reverse();
+    widget.onPressed?.call();
+  }
+
+  void _handleTapCancel() {
+    _pressController.reverse();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final isEnabled = onPressed != null;
-    final eased = Curves.easeOut.transform(highlightProgress);
-    final scale = 1.0 + (0.16 * eased);
+    final isEnabled = widget.onPressed != null;
 
-    final backgroundColor =
-        Color.lerp(
-          Colors.black.withValues(alpha: 0.42),
-          activeBackgroundColor,
-          eased,
-        ) ??
-        Colors.black.withValues(alpha: 0.42);
-
-    final borderColor =
-        Color.lerp(
-          Colors.white.withValues(alpha: 0.22),
-          activeBackgroundColor,
-          eased,
-        ) ??
-        Colors.white.withValues(alpha: 0.22);
-
-    final resolvedIconColor =
-        Color.lerp(iconColor, activeIconColor, eased) ?? iconColor;
-
-    return Tooltip(
-      message: tooltip,
+    return Semantics(
+      button: true,
+      label: widget.tooltip,
       child: GestureDetector(
-        onTap: onPressed,
-        child: Opacity(
-          opacity: isEnabled ? 1.0 : 0.45,
-          child: Transform.scale(
-            scale: scale,
-            child: Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: backgroundColor,
-                border: Border.all(color: borderColor, width: 1.2),
+        onTapDown: isEnabled ? _handleTapDown : null,
+        onTapUp: isEnabled ? _handleTapUp : null,
+        onTapCancel: isEnabled ? _handleTapCancel : null,
+        child: AnimatedBuilder(
+          animation: _pressController,
+          builder: (context, _) {
+            final combined = math.max(
+              widget.highlightProgress,
+              _pressController.value,
+            );
+            final eased = Curves.easeOut.transform(combined);
+            final scale = 1.0 + (0.16 * eased);
+
+            final backgroundColor =
+                Color.lerp(
+                  Colors.black.withValues(alpha: 0.42),
+                  widget.activeBackgroundColor,
+                  eased,
+                ) ??
+                Colors.black.withValues(alpha: 0.42);
+
+            final borderColor =
+                Color.lerp(
+                  Colors.white.withValues(alpha: 0.22),
+                  widget.activeBackgroundColor,
+                  eased,
+                ) ??
+                Colors.white.withValues(alpha: 0.22);
+
+            final resolvedIconColor =
+                Color.lerp(widget.iconColor, widget.activeIconColor, eased) ??
+                widget.iconColor;
+
+            return Opacity(
+              opacity: isEnabled ? 1.0 : 0.45,
+              child: Transform.scale(
+                scale: scale,
+                child: Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: backgroundColor,
+                    border: Border.all(color: borderColor, width: 1.2),
+                  ),
+                  child: Icon(widget.icon, color: resolvedIconColor, size: 30),
+                ),
               ),
-              child: Icon(icon, color: resolvedIconColor, size: 30),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );

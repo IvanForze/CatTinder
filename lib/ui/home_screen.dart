@@ -35,31 +35,24 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Column(
-        children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(32),
-              ),
-              child: MediaQuery.removePadding(
-                context: context,
-                removeBottom: true,
-                child: IndexedStack(
-                  index: _selectedIndex,
-                  children: [
-                    SwipeScreen(swipeController: widget.swipeController),
-                    BreedsScreen(breedsController: widget.breedsController),
-                  ],
-                ),
-              ),
-            ),
+      resizeToAvoidBottomInset: false,
+      body: ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+        child: MediaQuery.removePadding(
+          context: context,
+          removeBottom: true,
+          child: IndexedStack(
+            index: _selectedIndex,
+            children: [
+              SwipeScreen(swipeController: widget.swipeController),
+              BreedsScreen(breedsController: widget.breedsController),
+            ],
           ),
-          _FloatingPillTabBar(
-            selectedIndex: _selectedIndex,
-            onSelected: _onTabSelected,
-          ),
-        ],
+        ),
+      ),
+      bottomNavigationBar: _FloatingPillTabBar(
+        selectedIndex: _selectedIndex,
+        onSelected: _onTabSelected,
       ),
     );
   }
@@ -76,45 +69,47 @@ class _FloatingPillTabBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    final bottomPadding = safeBottom <= 36
+        ? (safeBottom - 14).clamp(10.0, 22.0)
+        : safeBottom + 4;
+
     return ColoredBox(
       color: Colors.black,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-          child: Container(
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: const Color(0xFF121215),
-              borderRadius: BorderRadius.circular(36),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.12),
-                width: 1,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPadding),
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(
+            color: const Color(0xFF121215),
+            borderRadius: BorderRadius.circular(36),
+            border: Border.all(
+              color: Colors.white.withValues(alpha: 0.12),
+              width: 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _PillTabItem(
+                  icon: Icons.pets_outlined,
+                  selectedIcon: Icons.pets_rounded,
+                  label: 'Котики',
+                  isSelected: selectedIndex == 0,
+                  onTap: () => onSelected(0),
+                ),
               ),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: _PillTabItem(
-                    icon: Icons.pets_outlined,
-                    selectedIcon: Icons.pets_rounded,
-                    label: 'Котики',
-                    isSelected: selectedIndex == 0,
-                    onTap: () => onSelected(0),
-                  ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _PillTabItem(
+                  icon: Icons.menu_book_outlined,
+                  selectedIcon: Icons.menu_book_rounded,
+                  label: 'Породы',
+                  isSelected: selectedIndex == 1,
+                  onTap: () => onSelected(1),
                 ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: _PillTabItem(
-                    icon: Icons.menu_book_outlined,
-                    selectedIcon: Icons.menu_book_rounded,
-                    label: 'Породы',
-                    isSelected: selectedIndex == 1,
-                    onTap: () => onSelected(1),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -149,7 +144,7 @@ class _PillTabItem extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
         decoration: BoxDecoration(
           color: isSelected
               ? Colors.white.withValues(alpha: 0.14)
