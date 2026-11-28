@@ -32,10 +32,15 @@ class ErrorStateView extends StatelessWidget {
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Повторить'),
+            Semantics(
+              identifier: 'retry_button',
+              button: true,
+              child: FilledButton.icon(
+                key: const Key('retry_button'),
+                onPressed: onRetry,
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Повторить'),
+              ),
             ),
           ],
         ),

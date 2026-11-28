@@ -179,7 +179,8 @@ class _SwipeScreenState extends State<SwipeScreen> {
                 horizontalThresholdPercentage,
                 verticalThresholdPercentage,
               ) {
-                if (index == controller.currentIndex) {
+                final isCurrent = index == controller.currentIndex;
+                if (isCurrent) {
                   _scheduleDragProgress(horizontalThresholdPercentage / 100);
                 }
 
@@ -187,6 +188,7 @@ class _SwipeScreenState extends State<SwipeScreen> {
                 return CatSwipeCard(
                   catImage: cat,
                   horizontalThresholdPercentage: horizontalThresholdPercentage,
+                  isCurrentCard: isCurrent,
                   onTap: () => _openDetails(cat),
                 );
               },
@@ -205,6 +207,8 @@ class _SwipeScreenState extends State<SwipeScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   SwipeActionButton(
+                    key: const Key('dislike_button'),
+                    semanticIdentifier: 'dislike_button',
                     icon: Icons.close_rounded,
                     label: 'Пропустить',
                     iconColor: Colors.white,
@@ -217,6 +221,8 @@ class _SwipeScreenState extends State<SwipeScreen> {
                   ),
                   const SizedBox(width: 28),
                   SwipeActionButton(
+                    key: const Key('like_button'),
+                    semanticIdentifier: 'like_button',
                     icon: Icons.favorite_rounded,
                     label: 'Лайк',
                     iconColor: const Color(0xFFFF4D67),

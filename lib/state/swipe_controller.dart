@@ -3,8 +3,8 @@ import 'package:cattinder/services/cat_api_service.dart';
 import 'package:flutter/foundation.dart';
 
 class SwipeController extends ChangeNotifier {
-  static const int _batchSize = 10;
-  static const int _prefetchThreshold = 3;
+  static const int _batchSize = 3;
+  static const int _prefetchThreshold = 1;
 
   final CatApiService catApiService;
 

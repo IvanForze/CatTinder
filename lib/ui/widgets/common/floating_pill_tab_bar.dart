@@ -50,6 +50,7 @@ class FloatingPillTabBar extends StatelessWidget {
                   selectedIcon: Icons.menu_book_rounded,
                   label: 'Породы',
                   isSelected: selectedIndex == 1,
+                  semanticIdentifier: 'breeds_tab',
                   onTap: () => onSelected(1),
                 ),
               ),
@@ -66,6 +67,7 @@ class _PillTabItem extends StatelessWidget {
   final IconData selectedIcon;
   final String label;
   final bool isSelected;
+  final String? semanticIdentifier;
   final VoidCallback onTap;
 
   const _PillTabItem({
@@ -73,6 +75,7 @@ class _PillTabItem extends StatelessWidget {
     required this.selectedIcon,
     required this.label,
     required this.isSelected,
+    this.semanticIdentifier,
     required this.onTap,
   });
 
@@ -82,35 +85,49 @@ class _PillTabItem extends StatelessWidget {
         ? Colors.white
         : Colors.white.withValues(alpha: 0.65);
 
-    return PressableScale(
-      onTap: onTap,
-      pressedScale: 0.94,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? Colors.white.withValues(alpha: 0.14)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(isSelected ? selectedIcon : icon, color: foreground, size: 22),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
+    final identifier = semanticIdentifier;
+    final itemKey = identifier != null ? Key(identifier) : null;
+
+    return Semantics(
+      identifier: semanticIdentifier,
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: PressableScale(
+        key: itemKey,
+        onTap: onTap,
+        pressedScale: 0.94,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? Colors.white.withValues(alpha: 0.14)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(30),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                isSelected ? selectedIcon : icon,
                 color: foreground,
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                size: 22,
               ),
-            ),
-          ],
+              const SizedBox(height: 2),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

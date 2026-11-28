@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 class SwipeActionButton extends StatefulWidget {
+  final String semanticIdentifier;
   final IconData icon;
   final String label;
   final Color iconColor;
@@ -13,6 +14,7 @@ class SwipeActionButton extends StatefulWidget {
 
   const SwipeActionButton({
     super.key,
+    required this.semanticIdentifier,
     required this.icon,
     required this.label,
     required this.iconColor,
@@ -65,6 +67,7 @@ class _SwipeActionButtonState extends State<SwipeActionButton>
     final isEnabled = widget.onPressed != null;
 
     return Semantics(
+      identifier: widget.semanticIdentifier,
       button: true,
       label: widget.label,
       child: GestureDetector(

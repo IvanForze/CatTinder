@@ -7,12 +7,14 @@ import 'package:material_ui/material_ui.dart';
 class CatSwipeCard extends StatelessWidget {
   final CatImage catImage;
   final int horizontalThresholdPercentage;
+  final bool isCurrentCard;
   final VoidCallback onTap;
 
   const CatSwipeCard({
     super.key,
     required this.catImage,
     required this.horizontalThresholdPercentage,
+    required this.isCurrentCard,
     required this.onTap,
   });
 
@@ -27,7 +29,8 @@ class CatSwipeCard extends StatelessWidget {
     final likeProgress = (horizontalThresholdPercentage / 100).clamp(0.0, 1.0);
     final nopeProgress = (-horizontalThresholdPercentage / 100).clamp(0.0, 1.0);
 
-    return GestureDetector(
+    final cardContent = GestureDetector(
+      key: isCurrentCard ? const Key('cat_card') : null,
       onTap: onTap,
       child: ClipRRect(
         borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
@@ -104,15 +107,21 @@ class CatSwipeCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            breedName,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w700,
-                              height: 1.15,
+                          Semantics(
+                            identifier: isCurrentCard ? 'cat_breed_name' : null,
+                            child: Text(
+                              breedName,
+                              key: isCurrentCard
+                                  ? const Key('cat_breed_name')
+                                  : null,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 28,
+                                fontWeight: FontWeight.w700,
+                                height: 1.15,
+                              ),
                             ),
                           ),
                           if (origin != null || lifeSpan != null) ...[
@@ -173,6 +182,16 @@ class CatSwipeCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+
+    if (!isCurrentCard) {
+      return cardContent;
+    }
+
+    return Semantics(
+      identifier: 'cat_card',
+      container: true,
+      child: cardContent,
     );
   }
 }
