@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cattinder/models/cat_image.dart';
 import 'package:cattinder/state/swipe_controller.dart';
 import 'package:cattinder/ui/sheets/cat_details_sheet.dart';
@@ -22,9 +23,11 @@ class SwipeScreen extends StatefulWidget {
 
 class _SwipeScreenState extends State<SwipeScreen> {
   static const Duration _buttonSwipeCooldown = Duration(milliseconds: 300);
+  static const int _precacheAheadCount = 3;
 
   final CardSwiperController _swiperController = CardSwiperController();
   final ValueNotifier<double> _dragProgress = ValueNotifier<double>(0.0);
+  final Set<String> _precachedUrls = {};
   double _pendingDragProgress = 0.0;
   bool _dragUpdateScheduled = false;
 
@@ -37,17 +40,62 @@ class _SwipeScreenState extends State<SwipeScreen> {
     super.initState();
     _lastDeckEpoch = widget.swipeController.deckEpoch;
     _deckInitialIndex = widget.swipeController.currentIndex;
+    widget.swipeController.addListener(_schedulePrecacheUpcoming);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       widget.swipeController.loadInitial();
+      _precacheUpcomingImages();
     });
   }
 
   @override
+  void didUpdateWidget(covariant SwipeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.swipeController != widget.swipeController) {
+      oldWidget.swipeController.removeListener(_schedulePrecacheUpcoming);
+      widget.swipeController.addListener(_schedulePrecacheUpcoming);
+      _schedulePrecacheUpcoming();
+    }
+  }
+
+  @override
   void dispose() {
+    widget.swipeController.removeListener(_schedulePrecacheUpcoming);
     _dragProgress.dispose();
     _swiperController.dispose();
     super.dispose();
+  }
+
+  void _schedulePrecacheUpcoming() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _precacheUpcomingImages();
+    });
+  }
+
+  void _precacheUpcomingImages() {
+    final controller = widget.swipeController;
+    final cats = controller.cats;
+    if (cats.isEmpty || !controller.hasCurrentCat) return;
+
+    if (_precachedUrls.length > 60) {
+      _precachedUrls.clear();
+    }
+
+    final start = controller.currentIndex;
+    final end = math.min(cats.length, start + _precacheAheadCount + 1);
+    for (var i = start; i < end; i++) {
+      final url = cats[i].url;
+      if (_precachedUrls.add(url)) {
+        precacheImage(
+          CachedNetworkImageProvider(url),
+          context,
+          onError: (_, _) {
+            _precachedUrls.remove(url);
+          },
+        );
+      }
+    }
   }
 
   void _scheduleDragProgress(double progress) {

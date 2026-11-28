@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 
 class SwipeController extends ChangeNotifier {
   static const int _batchSize = 3;
-  static const int _prefetchThreshold = 1;
+  static const int _prefetchThreshold = 2;
 
   final CatApiService catApiService;
 
