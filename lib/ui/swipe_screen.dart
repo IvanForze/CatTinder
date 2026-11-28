@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cattinder/models/cat_image.dart';
 import 'package:cattinder/state/swipe_controller.dart';
-import 'package:cattinder/ui/cat_details_screen.dart';
+import 'package:cattinder/ui/cat_details_sheet.dart';
+import 'package:cattinder/ui/widgets/error_state_view.dart';
+import 'package:cattinder/ui/widgets/shimmer_skeleton.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +22,10 @@ class _SwipeScreenState extends State<SwipeScreen> {
   static const Duration _buttonSwipeCooldown = Duration(milliseconds: 300);
 
   final CardSwiperController _swiperController = CardSwiperController();
+  final ValueNotifier<double> _dragProgress = ValueNotifier<double>(0.0);
+  double _pendingDragProgress = 0.0;
+  bool _dragUpdateScheduled = false;
+
   DateTime? _lastButtonTap;
   late int _lastDeckEpoch;
   late int _deckInitialIndex;
@@ -37,8 +43,24 @@ class _SwipeScreenState extends State<SwipeScreen> {
 
   @override
   void dispose() {
+    _dragProgress.dispose();
     _swiperController.dispose();
     super.dispose();
+  }
+
+  void _scheduleDragProgress(double progress) {
+    final clamped = progress.clamp(-1.0, 1.0);
+    if ((clamped - _pendingDragProgress).abs() < 0.005) return;
+    _pendingDragProgress = clamped;
+
+    if (_dragUpdateScheduled) return;
+    _dragUpdateScheduled = true;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _dragUpdateScheduled = false;
+      if (!mounted) return;
+      _dragProgress.value = _pendingDragProgress;
+    });
   }
 
   void _triggerButtonSwipe(CardSwiperDirection direction) {
@@ -62,6 +84,9 @@ class _SwipeScreenState extends State<SwipeScreen> {
     int? currentIndex,
     CardSwiperDirection direction,
   ) {
+    _pendingDragProgress = 0.0;
+    _dragProgress.value = 0.0;
+
     final isLike = direction == CardSwiperDirection.right;
     return widget.swipeController.handleSwipe(
       index: previousIndex,
@@ -70,11 +95,7 @@ class _SwipeScreenState extends State<SwipeScreen> {
   }
 
   void _openDetails(CatImage catImage) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => CatDetailsScreen(catImage: catImage),
-      ),
-    );
+    showCatDetailsSheet(context, catImage);
   }
 
   @override
@@ -84,57 +105,37 @@ class _SwipeScreenState extends State<SwipeScreen> {
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) {
-        final theme = Theme.of(context);
-
-        return Scaffold(
-          appBar: AppBar(
-            title: const Text('Кототиндер'),
-            actions: [
-              Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: Chip(
-                  avatar: Icon(
-                    Icons.favorite,
-                    color: theme.colorScheme.primary,
-                    size: 18,
-                  ),
-                  label: Text(
-                    '${controller.likeCount}',
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
+        return ColoredBox(
+          color: Colors.black,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _buildContent(context, controller),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                child: _TopOverlayBar(likeCount: controller.likeCount),
               ),
             ],
           ),
-          body: SafeArea(child: _buildBody(context, controller)),
         );
       },
     );
   }
 
-  Widget _buildBody(BuildContext context, SwipeController controller) {
+  Widget _buildContent(BuildContext context, SwipeController controller) {
     if (controller.isLoading && !controller.hasCurrentCat) {
-      return const Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 16),
-            Text('Ищем котиков...'),
-          ],
-        ),
-      );
+      return const SwipeCardSkeleton();
     }
 
     final errorMessage = controller.errorMessage;
     if (errorMessage != null && !controller.hasCurrentCat) {
-      return _ErrorStateView(message: errorMessage, onRetry: controller.retry);
+      return ErrorStateView(message: errorMessage, onRetry: controller.retry);
     }
 
     if (!controller.hasCurrentCat) {
-      return _ErrorStateView(
+      return ErrorStateView(
         message: 'Котики закончились. Попробуйте загрузить ещё.',
         onRetry: controller.retry,
       );
@@ -143,74 +144,183 @@ class _SwipeScreenState extends State<SwipeScreen> {
     if (_lastDeckEpoch != controller.deckEpoch) {
       _lastDeckEpoch = controller.deckEpoch;
       _deckInitialIndex = controller.currentIndex;
+      _pendingDragProgress = 0.0;
+      _dragProgress.value = 0.0;
     }
 
     final cats = controller.cats;
     final visibleCards = math.min(2, cats.length);
     final buttonsEnabled = !controller.isLoading;
 
-    return Column(
+    return Stack(
+      fit: StackFit.expand,
       children: [
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: CardSwiper(
-              key: ValueKey(controller.deckEpoch),
-              controller: _swiperController,
-              cardsCount: cats.length,
-              initialIndex: _deckInitialIndex,
-              numberOfCardsDisplayed: visibleCards,
-              isLoop: false,
-              allowedSwipeDirection: const AllowedSwipeDirection.only(
-                left: true,
-                right: true,
-              ),
-              backCardOffset: const Offset(0, 24),
-              padding: EdgeInsets.zero,
-              onSwipe: _onSwipe,
-              cardBuilder:
-                  (
-                    context,
-                    index,
-                    horizontalThresholdPercentage,
-                    verticalThresholdPercentage,
-                  ) {
-                    final cat = cats[index];
-                    return _CatSwipeCard(
-                      catImage: cat,
-                      horizontalThresholdPercentage:
-                          horizontalThresholdPercentage,
-                      onTap: () => _openDetails(cat),
-                    );
-                  },
-            ),
+        CardSwiper(
+          key: ValueKey(controller.deckEpoch),
+          controller: _swiperController,
+          cardsCount: cats.length,
+          initialIndex: _deckInitialIndex,
+          numberOfCardsDisplayed: visibleCards,
+          isLoop: false,
+          allowedSwipeDirection: const AllowedSwipeDirection.only(
+            left: true,
+            right: true,
           ),
+          backCardOffset: Offset.zero,
+          scale: 1.0,
+          padding: EdgeInsets.zero,
+          onSwipe: _onSwipe,
+          cardBuilder:
+              (
+                context,
+                index,
+                horizontalThresholdPercentage,
+                verticalThresholdPercentage,
+              ) {
+                if (index == controller.currentIndex) {
+                  _scheduleDragProgress(horizontalThresholdPercentage / 100);
+                }
+
+                final cat = cats[index];
+                return _CatSwipeCard(
+                  catImage: cat,
+                  horizontalThresholdPercentage: horizontalThresholdPercentage,
+                  onTap: () => _openDetails(cat),
+                );
+              },
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _ActionCircleButton(
-                icon: Icons.close_rounded,
-                tooltip: 'Пропустить',
-                color: Colors.redAccent,
-                onPressed: buttonsEnabled
-                    ? () => _triggerButtonSwipe(CardSwiperDirection.left)
-                    : null,
-              ),
-              _ActionCircleButton(
-                icon: Icons.favorite_rounded,
-                tooltip: 'Лайк',
-                color: Colors.green,
-                onPressed: buttonsEnabled
-                    ? () => _triggerButtonSwipe(CardSwiperDirection.right)
-                    : null,
-              ),
-            ],
+        Positioned(
+          left: 24,
+          right: 24,
+          bottom: 20,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _dragProgress,
+            builder: (context, progress, _) {
+              final nopeHighlight = (-progress).clamp(0.0, 1.0);
+              final likeHighlight = progress.clamp(0.0, 1.0);
+
+              return Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _GlassCircleButton(
+                    icon: Icons.close_rounded,
+                    tooltip: 'Пропустить',
+                    iconColor: Colors.white,
+                    activeBackgroundColor: Colors.white,
+                    activeIconColor: Colors.black,
+                    highlightProgress: nopeHighlight,
+                    onPressed: buttonsEnabled
+                        ? () => _triggerButtonSwipe(CardSwiperDirection.left)
+                        : null,
+                  ),
+                  const SizedBox(width: 28),
+                  _GlassCircleButton(
+                    icon: Icons.favorite_rounded,
+                    tooltip: 'Лайк',
+                    iconColor: const Color(0xFFFF4D67),
+                    activeBackgroundColor: const Color(0xFFFF4D67),
+                    activeIconColor: Colors.white,
+                    highlightProgress: likeHighlight,
+                    onPressed: buttonsEnabled
+                        ? () => _triggerButtonSwipe(CardSwiperDirection.right)
+                        : null,
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ],
+    );
+  }
+}
+
+class _TopOverlayBar extends StatelessWidget {
+  final int likeCount;
+
+  const _TopOverlayBar({required this.likeCount});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xAA000000), Colors.transparent],
+          ),
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(18, 10, 18, 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.16),
+                      ),
+                    ),
+                    child: const Text(
+                      'Кототиндер',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.4),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.16),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.favorite_rounded,
+                        color: Color(0xFFFF4D67),
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        '$likeCount',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -228,222 +338,294 @@ class _CatSwipeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final breed = catImage.primaryBreed;
     final breedName = breed?.name ?? 'Порода не указана';
     final origin = breed?.origin;
+    final lifeSpan = breed?.lifeSpan;
+    final temperament = breed?.temperament;
 
-    final likeOpacity = (horizontalThresholdPercentage / 100).clamp(0.0, 1.0);
-    final nopeOpacity = (-horizontalThresholdPercentage / 100).clamp(0.0, 1.0);
+    final likeProgress = (horizontalThresholdPercentage / 100).clamp(0.0, 1.0);
+    final nopeProgress = (-horizontalThresholdPercentage / 100).clamp(0.0, 1.0);
 
     return GestureDetector(
       onTap: onTap,
-      child: Card(
-        elevation: 6,
-        clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            CachedNetworkImage(
-              imageUrl: catImage.url,
-              fit: BoxFit.cover,
-              placeholder: (context, _) => Container(
-                color: theme.colorScheme.surfaceContainerHighest,
-                child: const Center(child: CircularProgressIndicator()),
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+        child: ColoredBox(
+          color: const Color(0xFF1A1A1F),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CachedNetworkImage(
+                imageUrl: catImage.url,
+                fit: BoxFit.cover,
+                fadeInDuration: const Duration(milliseconds: 250),
+                fadeOutDuration: const Duration(milliseconds: 150),
+                placeholder: (context, _) => const CatPhotoShimmer(),
+                errorWidget: (context, _, _) => Container(
+                  color: const Color(0xFF1C1D21),
+                  padding: const EdgeInsets.all(24),
+                  child: const Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.broken_image_outlined,
+                        size: 56,
+                        color: Colors.white54,
+                      ),
+                      SizedBox(height: 12),
+                      Text(
+                        'Не удалось загрузить фото котика',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-              errorWidget: (context, _, _) => Container(
-                color: theme.colorScheme.surfaceContainerHighest,
-                padding: const EdgeInsets.all(24),
-                child: const Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.transparent,
+                      Colors.transparent,
+                      Color(0x99000000),
+                      Color(0xE6000000),
+                    ],
+                    stops: [0.0, 0.48, 0.76, 1.0],
+                  ),
+                ),
+              ),
+              if (likeProgress > 0.03)
+                _SwipeIconOverlay(
+                  progress: likeProgress,
+                  icon: Icons.favorite_rounded,
+                  backgroundColor: const Color(0xFFFF4D67),
+                  iconColor: Colors.white,
+                ),
+              if (nopeProgress > 0.03)
+                _SwipeIconOverlay(
+                  progress: nopeProgress,
+                  icon: Icons.close_rounded,
+                  backgroundColor: Colors.white,
+                  iconColor: Colors.black,
+                ),
+              Positioned(
+                left: 20,
+                right: 20,
+                bottom: 102,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Icon(Icons.broken_image_outlined, size: 56),
-                    SizedBox(height: 12),
-                    Text(
-                      'Не удалось загрузить фото котика',
-                      textAlign: TextAlign.center,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            breedName,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w700,
+                              height: 1.15,
+                            ),
+                          ),
+                          if (origin != null || lifeSpan != null) ...[
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 4,
+                              children: [
+                                if (origin != null)
+                                  _InfoMetaItem(
+                                    icon: Icons.public_rounded,
+                                    text: origin,
+                                  ),
+                                if (lifeSpan != null)
+                                  _InfoMetaItem(
+                                    icon: Icons.favorite_border_rounded,
+                                    text: '$lifeSpan лет',
+                                  ),
+                              ],
+                            ),
+                          ],
+                          if (temperament != null) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              temperament,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.78),
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.transparent,
-                    Colors.transparent,
-                    Color(0xCC000000),
-                  ],
-                  stops: [0.0, 0.55, 1.0],
-                ),
-              ),
-            ),
-            if (likeOpacity > 0.05)
-              Positioned(
-                top: 24,
-                left: 24,
-                child: Opacity(
-                  opacity: likeOpacity,
-                  child: const _SwipeStamp(label: 'LIKE', color: Colors.green),
-                ),
-              ),
-            if (nopeOpacity > 0.05)
-              Positioned(
-                top: 24,
-                right: 24,
-                child: Opacity(
-                  opacity: nopeOpacity,
-                  child: const _SwipeStamp(
-                    label: 'NOPE',
-                    color: Colors.redAccent,
-                  ),
-                ),
-              ),
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 20,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    breedName,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  if (origin != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      origin,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: Colors.white70,
+                    const SizedBox(width: 12),
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.16),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.25),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.arrow_upward_rounded,
+                        color: Colors.white,
+                        size: 18,
                       ),
                     ),
                   ],
-                  const SizedBox(height: 6),
-                  Text(
-                    'Нажмите на фото, чтобы узнать подробнее',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: Colors.white70,
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _SwipeStamp extends StatelessWidget {
-  final String label;
-  final Color color;
+class _InfoMetaItem extends StatelessWidget {
+  final IconData icon;
+  final String text;
 
-  const _SwipeStamp({required this.label, required this.color});
+  const _InfoMetaItem({required this.icon, required this.text});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        border: Border.all(color: color, width: 3),
-        borderRadius: BorderRadius.circular(10),
-        color: Colors.black26,
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 22,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.5,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: Colors.white70),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white70, fontSize: 13),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SwipeIconOverlay extends StatelessWidget {
+  final double progress;
+  final IconData icon;
+  final Color backgroundColor;
+  final Color iconColor;
+
+  const _SwipeIconOverlay({
+    required this.progress,
+    required this.icon,
+    required this.backgroundColor,
+    required this.iconColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final eased = Curves.easeOutCubic.transform(progress);
+    final scale = 0.65 + (0.4 * eased);
+
+    return IgnorePointer(
+      child: Center(
+        child: Opacity(
+          opacity: (eased * 0.92).clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale: scale,
+            child: Container(
+              width: 88,
+              height: 88,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: backgroundColor.withValues(alpha: 0.9),
+              ),
+              child: Icon(icon, color: iconColor, size: 46),
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _ActionCircleButton extends StatelessWidget {
+class _GlassCircleButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
-  final Color color;
+  final Color iconColor;
+  final Color activeBackgroundColor;
+  final Color activeIconColor;
+  final double highlightProgress;
   final VoidCallback? onPressed;
 
-  const _ActionCircleButton({
+  const _GlassCircleButton({
     required this.icon,
     required this.tooltip,
-    required this.color,
+    required this.iconColor,
+    required this.activeBackgroundColor,
+    required this.activeIconColor,
+    required this.highlightProgress,
     required this.onPressed,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isEnabled = onPressed != null;
+    final eased = Curves.easeOut.transform(highlightProgress);
+    final scale = 1.0 + (0.16 * eased);
+
+    final backgroundColor =
+        Color.lerp(
+          Colors.black.withValues(alpha: 0.42),
+          activeBackgroundColor,
+          eased,
+        ) ??
+        Colors.black.withValues(alpha: 0.42);
+
+    final borderColor =
+        Color.lerp(
+          Colors.white.withValues(alpha: 0.22),
+          activeBackgroundColor,
+          eased,
+        ) ??
+        Colors.white.withValues(alpha: 0.22);
+
+    final resolvedIconColor =
+        Color.lerp(iconColor, activeIconColor, eased) ?? iconColor;
+
     return Tooltip(
       message: tooltip,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          shape: const CircleBorder(),
-          padding: const EdgeInsets.all(18),
-          backgroundColor: Theme.of(context).colorScheme.surface,
-          foregroundColor: color,
-          elevation: 4,
-        ),
-        child: Icon(icon, size: 32),
-      ),
-    );
-  }
-}
-
-class _ErrorStateView extends StatelessWidget {
-  final String message;
-  final VoidCallback onRetry;
-
-  const _ErrorStateView({required this.message, required this.onRetry});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.wifi_off_rounded,
-              size: 56,
-              color: theme.colorScheme.error,
+      child: GestureDetector(
+        onTap: onPressed,
+        child: Opacity(
+          opacity: isEnabled ? 1.0 : 0.45,
+          child: Transform.scale(
+            scale: scale,
+            child: Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: backgroundColor,
+                border: Border.all(color: borderColor, width: 1.2),
+              ),
+              child: Icon(icon, color: resolvedIconColor, size: 30),
             ),
-            const SizedBox(height: 16),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 20),
-            FilledButton.icon(
-              onPressed: onRetry,
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Повторить'),
-            ),
-          ],
+          ),
         ),
       ),
     );

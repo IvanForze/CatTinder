@@ -1,76 +1,10 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cattinder/models/breed.dart';
-import 'package:cattinder/models/cat_image.dart';
 import 'package:material_ui/material_ui.dart';
 
-class CatDetailsScreen extends StatelessWidget {
-  final CatImage catImage;
-
-  const CatDetailsScreen({super.key, required this.catImage});
-
-  @override
-  Widget build(BuildContext context) {
-    final breed = catImage.primaryBreed;
-    final theme = Theme.of(context);
-
-    return Scaffold(
-      appBar: AppBar(title: Text(breed?.name ?? 'О котике')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: AspectRatio(
-                aspectRatio: 4 / 3,
-                child: CachedNetworkImage(
-                  imageUrl: catImage.url,
-                  fit: BoxFit.cover,
-                  placeholder: (context, _) => Container(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    child: const Center(child: CircularProgressIndicator()),
-                  ),
-                  errorWidget: (context, _, _) => Container(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    child: const Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.broken_image_outlined, size: 48),
-                          SizedBox(height: 8),
-                          Text('Не удалось загрузить фото'),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            if (breed == null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    'Информация о породе для этого котика не указана.',
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                ),
-              )
-            else
-              _BreedDetailsSection(breed: breed),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _BreedDetailsSection extends StatelessWidget {
+class BreedDetailsSection extends StatelessWidget {
   final Breed breed;
 
-  const _BreedDetailsSection({required this.breed});
+  const BreedDetailsSection({super.key, required this.breed});
 
   @override
   Widget build(BuildContext context) {
@@ -142,17 +76,18 @@ class _BreedDetailsSection extends StatelessWidget {
           const SizedBox(height: 6),
           Text(temperament, style: theme.textTheme.bodyMedium),
         ],
-        if (description != null) ...[
-          const SizedBox(height: 16),
-          Text(
-            'Описание',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+        const SizedBox(height: 16),
+        Text(
+          'Описание',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
           ),
-          const SizedBox(height: 6),
-          Text(description, style: theme.textTheme.bodyLarge),
-        ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          description ?? 'Описание для этой породы отсутствует.',
+          style: theme.textTheme.bodyLarge,
+        ),
         if (metrics.isNotEmpty) ...[
           const SizedBox(height: 20),
           Text(

@@ -1,3 +1,4 @@
+import 'package:cattinder/models/breed.dart';
 import 'package:cattinder/models/cat_image.dart';
 import 'package:dio/dio.dart';
 
@@ -78,6 +79,50 @@ class CatApiService {
     } catch (_) {
       throw const CatApiException(
         'Не удалось загрузить котиков. Попробуйте ещё раз.',
+      );
+    }
+  }
+
+  Future<List<Breed>> fetchBreeds() async {
+    try {
+      final response = await _dio.get<Object?>('/breeds');
+
+      final data = response.data;
+      if (data is! List || data.isEmpty) {
+        throw const CatApiException(
+          'Сервер вернул пустой список пород. Попробуйте повторить запрос.',
+        );
+      }
+
+      final result = <Breed>[];
+      for (final item in data) {
+        if (item is Map<String, dynamic>) {
+          try {
+            result.add(Breed.fromJson(item));
+          } on FormatException {
+            continue;
+          }
+        }
+      }
+
+      if (result.isEmpty) {
+        throw const CatApiException(
+          'Не удалось прочитать список пород. Попробуйте ещё раз.',
+        );
+      }
+
+      return result;
+    } on CatApiException {
+      rethrow;
+    } on DioException catch (e) {
+      throw CatApiException(_mapDioError(e));
+    } on FormatException {
+      throw const CatApiException(
+        'Получены некорректные данные о породах. Попробуйте ещё раз.',
+      );
+    } catch (_) {
+      throw const CatApiException(
+        'Не удалось загрузить список пород. Попробуйте ещё раз.',
       );
     }
   }
