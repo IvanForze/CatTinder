@@ -1,8 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cattinder/models/breed.dart';
-import 'package:cattinder/ui/widgets/breed_details_section.dart';
-import 'package:cattinder/ui/widgets/full_screen_modal_sheet.dart';
-import 'package:cattinder/ui/widgets/shimmer_skeleton.dart';
+import 'package:cattinder/ui/sheets/full_screen_modal_sheet.dart';
+import 'package:cattinder/ui/widgets/common/breed_details_section.dart';
+import 'package:cattinder/ui/widgets/common/shimmer_skeleton.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> showBreedDetailsSheet(BuildContext context, Breed breed) {

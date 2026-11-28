@@ -1,9 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cattinder/models/breed.dart';
 import 'package:cattinder/state/breeds_controller.dart';
-import 'package:cattinder/ui/breed_details_sheet.dart';
-import 'package:cattinder/ui/widgets/error_state_view.dart';
-import 'package:cattinder/ui/widgets/shimmer_skeleton.dart';
+import 'package:cattinder/ui/sheets/breed_details_sheet.dart';
+import 'package:cattinder/ui/widgets/breeds/breed_list_tile.dart';
+import 'package:cattinder/ui/widgets/common/error_state_view.dart';
+import 'package:cattinder/ui/widgets/common/shimmer_skeleton.dart';
 import 'package:material_ui/material_ui.dart';
 
 class BreedsScreen extends StatefulWidget {
@@ -135,7 +135,7 @@ class _BreedsScreenState extends State<BreedsScreen> {
                                 const SizedBox(height: 10),
                             itemBuilder: (context, index) {
                               final breed = filteredBreeds[index];
-                              return _BreedListTile(
+                              return BreedListTile(
                                 breed: breed,
                                 onTap: () => _openBreedDetails(breed),
                               );
@@ -146,139 +146,6 @@ class _BreedsScreenState extends State<BreedsScreen> {
               ],
             );
           },
-        ),
-      ),
-    );
-  }
-}
-
-class _BreedListTile extends StatefulWidget {
-  final Breed breed;
-  final VoidCallback onTap;
-
-  const _BreedListTile({required this.breed, required this.onTap});
-
-  @override
-  State<_BreedListTile> createState() => _BreedListTileState();
-}
-
-class _BreedListTileState extends State<_BreedListTile> {
-  bool _isPressed = false;
-
-  void _setPressed(bool value) {
-    if (_isPressed == value) return;
-    setState(() {
-      _isPressed = value;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final breed = widget.breed;
-    final imageUrl = breed.imageUrl;
-    final origin = breed.origin;
-    final temperament = breed.temperament;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _setPressed(true),
-      onTapUp: (_) => _setPressed(false),
-      onTapCancel: () => _setPressed(false),
-      onTap: widget.onTap,
-      child: AnimatedScale(
-        scale: _isPressed ? 0.965 : 1.0,
-        duration: const Duration(milliseconds: 110),
-        curve: Curves.easeOut,
-        child: Card(
-          margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: SizedBox(
-                    width: 64,
-                    height: 64,
-                    child: imageUrl != null
-                        ? CachedNetworkImage(
-                            imageUrl: imageUrl,
-                            fit: BoxFit.cover,
-                            fadeInDuration: const Duration(milliseconds: 200),
-                            placeholder: (context, _) => const ShimmerBox(),
-                            errorWidget: (context, _, _) =>
-                                const _BreedAvatarFallback(),
-                          )
-                        : const _BreedAvatarFallback(),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        breed.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      if (origin != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          origin,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                          ),
-                        ),
-                      ],
-                      if (temperament != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          temperament,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Icon(
-                  Icons.chevron_right_rounded,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BreedAvatarFallback extends StatelessWidget {
-  const _BreedAvatarFallback();
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      color: scheme.surfaceContainerHighest,
-      child: Center(
-        child: Icon(
-          Icons.pets_rounded,
-          color: scheme.onSurfaceVariant,
-          size: 28,
         ),
       ),
     );

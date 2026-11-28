@@ -1,6 +1,6 @@
 import 'package:cattinder/state/breeds_controller.dart';
 import 'package:cattinder/state/swipe_controller.dart';
-import 'package:cattinder/ui/home_screen.dart';
+import 'package:cattinder/ui/screens/home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 class CatTinderApp extends StatelessWidget {

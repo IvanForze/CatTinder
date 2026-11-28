@@ -1,68 +1,12 @@
-import 'package:cattinder/state/breeds_controller.dart';
-import 'package:cattinder/state/swipe_controller.dart';
-import 'package:cattinder/ui/breeds_screen.dart';
-import 'package:cattinder/ui/swipe_screen.dart';
+import 'package:cattinder/ui/widgets/common/pressable_scale.dart';
 import 'package:material_ui/material_ui.dart';
 
-class HomeScreen extends StatefulWidget {
-  final SwipeController swipeController;
-  final BreedsController breedsController;
-
-  const HomeScreen({
-    super.key,
-    required this.swipeController,
-    required this.breedsController,
-  });
-
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  int _selectedIndex = 0;
-
-  void _onTabSelected(int index) {
-    if (index == 1) {
-      widget.breedsController.loadBreeds();
-    }
-    if (_selectedIndex == index) return;
-    setState(() {
-      _selectedIndex = index;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      resizeToAvoidBottomInset: false,
-      body: ClipRRect(
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
-        child: MediaQuery.removePadding(
-          context: context,
-          removeBottom: true,
-          child: IndexedStack(
-            index: _selectedIndex,
-            children: [
-              SwipeScreen(swipeController: widget.swipeController),
-              BreedsScreen(breedsController: widget.breedsController),
-            ],
-          ),
-        ),
-      ),
-      bottomNavigationBar: _FloatingPillTabBar(
-        selectedIndex: _selectedIndex,
-        onSelected: _onTabSelected,
-      ),
-    );
-  }
-}
-
-class _FloatingPillTabBar extends StatelessWidget {
+class FloatingPillTabBar extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onSelected;
 
-  const _FloatingPillTabBar({
+  const FloatingPillTabBar({
+    super.key,
     required this.selectedIndex,
     required this.onSelected,
   });
@@ -138,9 +82,9 @@ class _PillTabItem extends StatelessWidget {
         ? Colors.white
         : Colors.white.withValues(alpha: 0.65);
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return PressableScale(
       onTap: onTap,
+      pressedScale: 0.94,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         curve: Curves.easeOut,

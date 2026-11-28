@@ -1,3 +1,4 @@
+import 'package:cattinder/ui/widgets/common/pressable_scale.dart';
 import 'package:material_ui/material_ui.dart';
 
 Future<void> showFullScreenModalSheet({
@@ -48,8 +49,9 @@ Future<void> showFullScreenModalSheet({
                     ),
                   ),
                   const SizedBox(width: 8),
-                  GestureDetector(
+                  PressableScale(
                     onTap: () => Navigator.of(sheetContext).pop(),
+                    pressedScale: 0.9,
                     child: Container(
                       width: 36,
                       height: 36,
