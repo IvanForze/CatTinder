@@ -1,0 +1,114 @@
+import 'package:cattinder/models/cat_image.dart';
+import 'package:dio/dio.dart';
+
+import '../config/api_config.dart';
+
+class CatApiException implements Exception {
+  final String message;
+  const CatApiException(this.message);
+
+  @override
+  String toString() => message;
+}
+
+class CatApiService {
+  final Dio _dio;
+
+  CatApiService({Dio? dio}) : _dio = dio ?? _createDefaultDio();
+
+  static Dio _createDefaultDio() {
+    final normalizedBaseUrl = ApiConfig.baseUrl.endsWith('/')
+        ? ApiConfig.baseUrl.substring(0, ApiConfig.baseUrl.length - 1)
+        : ApiConfig.baseUrl;
+
+    final options = BaseOptions(
+      baseUrl: normalizedBaseUrl,
+      connectTimeout: const Duration(seconds: 8),
+      receiveTimeout: const Duration(seconds: 8),
+      sendTimeout: const Duration(seconds: 8),
+      headers: {
+        'Accept': 'application/json',
+        if (ApiConfig.apiKey.isNotEmpty) 'x-api-key': ApiConfig.apiKey,
+      },
+    );
+
+    return Dio(options);
+  }
+
+  Future<List<CatImage>> fetchRandomCats({int limit = 10}) async {
+    try {
+      final response = await _dio.get<Object?>(
+        '/images/search',
+        queryParameters: {'has_breeds': 1, 'limit': limit},
+      );
+
+      final data = response.data;
+      if (data is! List || data.isEmpty) {
+        throw const CatApiException(
+          'Сервер вернул пустой ответ. Попробуйте повторить запрос.',
+        );
+      }
+
+      final result = <CatImage>[];
+      for (final item in data) {
+        if (item is Map<String, dynamic>) {
+          try {
+            result.add(CatImage.fromJson(item));
+          } on FormatException {
+            continue;
+          }
+        }
+      }
+
+      if (result.isEmpty) {
+        throw const CatApiException(
+          'Не удалось прочитать данные о котиках. Попробуйте ещё раз.',
+        );
+      }
+
+      return result;
+    } on CatApiException {
+      rethrow;
+    } on DioException catch (e) {
+      throw CatApiException(_mapDioError(e));
+    } on FormatException {
+      throw const CatApiException(
+        'Получены некорректные данные от сервера. Попробуйте ещё раз.',
+      );
+    } catch (_) {
+      throw const CatApiException(
+        'Не удалось загрузить котиков. Попробуйте ещё раз.',
+      );
+    }
+  }
+
+  String _mapDioError(DioException error) {
+    switch (error.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
+        return 'Сервер отвечает слишком долго. Проверьте соединение и попробуйте снова.';
+      case DioExceptionType.connectionError:
+        return 'Нет подключения к интернету. Проверьте сеть и попробуйте снова.';
+      case DioExceptionType.badResponse:
+        final statusCode = error.response?.statusCode;
+        if (statusCode == 401 || statusCode == 403) {
+          return 'Ошибка доступа к API. Проверьте ключ API и попробуйте снова.';
+        }
+        if (statusCode == 429) {
+          return 'Слишком много запросов к серверу. Подождите немного и попробуйте снова.';
+        }
+        if (statusCode != null && statusCode >= 500) {
+          return 'Сервер временно недоступен ($statusCode). Попробуйте чуть позже.';
+        }
+        return 'Ошибка сервера${statusCode != null ? ' ($statusCode)' : ''}. Попробуйте ещё раз.';
+      case DioExceptionType.cancel:
+        return 'Запрос был отменён. Попробуйте ещё раз.';
+      case DioExceptionType.badCertificate:
+        return 'Не удалось установить защищённое соединение с сервером.';
+      case DioExceptionType.unknown:
+        return 'Не удалось связаться с сервером. Проверьте подключение к сети.';
+    }
+  }
+}
