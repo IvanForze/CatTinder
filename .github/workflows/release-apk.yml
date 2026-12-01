@@ -1,0 +1,81 @@
+name: Build & Release APK
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Run static analysis
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Verify API key secret
+        env:
+          CAT_API_KEY: ${{ secrets.CAT_API_KEY }}
+        run: |
+          if [ -z "$CAT_API_KEY" ]; then
+            echo "Error: repository secret CAT_API_KEY is not set."
+            exit 1
+          fi
+
+      - name: Build release APK
+        env:
+          CAT_API_KEY: ${{ secrets.CAT_API_KEY }}
+          CAT_API_BASE_URL: ${{ vars.CAT_API_BASE_URL || 'https://api.thecatapi.com/v1' }}
+        run: |
+          flutter build apk --release \
+            --dart-define=CAT_API_KEY="$CAT_API_KEY" \
+            --dart-define=CAT_API_BASE_URL="$CAT_API_BASE_URL"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cattinder-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/app/outputs/flutter-apk/app-release.apk --clobber
+          else
+            gh release create "$TAG" build/app/outputs/flutter-apk/app-release.apk \
+              --title "CatTinder $TAG" \
+              --notes "Release APK for commit $GITHUB_SHA"
+          fi

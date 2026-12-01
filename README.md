@@ -41,9 +41,8 @@
 
 ## 5. APK
 
-<!-- TODO: заменить <tag> на реальный тег GitHub Release на сдаваемом commit -->
-Прямая ссылка на release APK:
-https://github.com/IvanForze/CatTinder/releases/download/<tag>/app-release.apk
+- Прямая ссылка на скачивание release APK: [app-release.apk (`v1.0.0`)](https://github.com/IvanForze/CatTinder/releases/download/v1.0.0/app-release.apk)
+- Страница релиза: https://github.com/IvanForze/CatTinder/releases/tag/v1.0.0
 
 ## 6. Запуск и проверки
 
@@ -96,4 +95,4 @@ flutter build apk --release --dart-define-from-file=config.json
 
 - **Траектория:** с агентом.
 - **Инструменты:** Antigravity (агент в IDE) использовался для генерации и рефакторинга UI-компонентов, контроллеров, моделей по схеме OpenAPI, настройки иконок. Постановка задач, выбор визуальных решений, проверка на устройстве/эмуляторе и ревью изменений выполнялись вручную.
-- **Материалы процесса:** журнал quality gates и находок ревью — [docs/quality_gates_and_review.md](docs/quality_gates_and_review.md). *(Отдельная спецификация до первого коммита в Git-истории не фиксировалась — требования брались напрямую из ТЗ ДЗ-1.)*
+- **Материалы процесса:** журнал quality gates и находок ревью — [docs/quality_gates_and_review.md](docs/quality_gates_and_review.md).
