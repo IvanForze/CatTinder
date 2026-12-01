@@ -175,7 +175,8 @@ class _SwipeScreenState extends State<SwipeScreen> {
   }
 
   Widget _buildContent(BuildContext context, SwipeController controller) {
-    if (controller.isLoading && !controller.hasCurrentCat) {
+    if ((controller.isLoading || !controller.hasRequestedInitial) &&
+        !controller.hasCurrentCat) {
       return const SwipeCardSkeleton();
     }
 

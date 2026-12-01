@@ -18,6 +18,7 @@ class SwipeController extends ChangeNotifier {
 
   bool _isLoading = false;
   bool _isLoadingMore = false;
+  bool _hasRequestedInitial = false;
   bool _isDisposed = false;
   String? _errorMessage;
 
@@ -28,6 +29,7 @@ class SwipeController extends ChangeNotifier {
   int get dislikeCount => _dislikeCount;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
+  bool get hasRequestedInitial => _hasRequestedInitial;
   String? get errorMessage => _errorMessage;
 
   bool get hasCurrentCat => _currentIndex < _cats.length;
@@ -76,12 +78,14 @@ class SwipeController extends ChangeNotifier {
   Future<void> _loadFreshDeck() async {
     if (_isLoading) return;
 
+    _hasRequestedInitial = true;
     _isLoading = true;
     _errorMessage = null;
     _safeNotifyListeners();
 
     try {
       final fetched = await catApiService.fetchRandomCats(limit: _batchSize);
+      if (_isDisposed) return;
       _cats
         ..clear()
         ..addAll(fetched);
@@ -100,10 +104,11 @@ class SwipeController extends ChangeNotifier {
   Future<void> _prefetchMore() async {
     if (_isLoadingMore || _isLoading) return;
 
+    final epochAtStart = _deckEpoch;
     _isLoadingMore = true;
     try {
       final fetched = await catApiService.fetchRandomCats(limit: _batchSize);
-      if (_isDisposed) return;
+      if (_isDisposed || epochAtStart != _deckEpoch) return;
 
       if (hasCurrentCat) {
         _cats.addAll(fetched);

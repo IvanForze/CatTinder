@@ -30,6 +30,29 @@ class _BreedsScreenState extends State<BreedsScreen> {
     showBreedDetailsSheet(context, breed);
   }
 
+  Future<void> _handleRefresh() async {
+    final controller = widget.breedsController;
+    await controller.retry();
+    if (!mounted) return;
+
+    final errorMessage = controller.errorMessage;
+    if (errorMessage != null && controller.breeds.isNotEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(errorMessage),
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: const Color(0xFF232329),
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = widget.breedsController;
@@ -45,7 +68,9 @@ class _BreedsScreenState extends State<BreedsScreen> {
             final breeds = controller.breeds;
             final errorMessage = controller.errorMessage;
 
-            if (controller.isLoading && breeds.isEmpty) {
+            if ((controller.isLoading ||
+                    (!controller.hasLoaded && errorMessage == null)) &&
+                breeds.isEmpty) {
               return _buildRoundedSurface(child: const BreedsListSkeleton());
             }
 
@@ -114,7 +139,7 @@ class _BreedsScreenState extends State<BreedsScreen> {
                             ),
                           )
                         : RefreshIndicator(
-                            onRefresh: controller.retry,
+                            onRefresh: _handleRefresh,
                             child: ListView.separated(
                               keyboardDismissBehavior:
                                   ScrollViewKeyboardDismissBehavior.onDrag,

@@ -21,7 +21,7 @@ class ErrorStateView extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.wifi_off_rounded,
+              Icons.error_outline_rounded,
               size: 56,
               color: theme.colorScheme.error,
             ),

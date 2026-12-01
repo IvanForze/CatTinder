@@ -13,14 +13,26 @@ class CatApiException implements Exception {
 }
 
 class CatApiService {
+  static const String _defaultBaseUrl = 'https://api.thecatapi.com/v1';
+  static const String _defaultTheCatApiHost = 'api.thecatapi.com';
+  static const String _missingApiKeyMessage =
+      'API-ключ не задан. Передайте CAT_API_KEY и попробуйте снова.';
+  static const String _invalidApiKeyMessage =
+      'Неверный API-ключ или нет доступа к API. Проверьте CAT_API_KEY и попробуйте снова.';
+
   final Dio _dio;
 
   CatApiService({Dio? dio}) : _dio = dio ?? _createDefaultDio();
 
+  bool get _isDefaultTheCatApi {
+    final uri = Uri.tryParse(_dio.options.baseUrl);
+    return uri?.host == _defaultTheCatApiHost;
+  }
+
   static Dio _createDefaultDio() {
-    final normalizedBaseUrl = ApiConfig.baseUrl.endsWith('/')
-        ? ApiConfig.baseUrl.substring(0, ApiConfig.baseUrl.length - 1)
-        : ApiConfig.baseUrl;
+    final rawBaseUrl = ApiConfig.baseUrl.trim();
+    final effectiveBaseUrl = rawBaseUrl.isEmpty ? _defaultBaseUrl : rawBaseUrl;
+    final normalizedBaseUrl = effectiveBaseUrl.replaceFirst(RegExp(r'/+$'), '');
 
     final options = BaseOptions(
       baseUrl: normalizedBaseUrl,
@@ -44,7 +56,12 @@ class CatApiService {
       );
 
       final data = response.data;
-      if (data is! List || data.isEmpty) {
+      if (data is! List) {
+        throw const CatApiException(
+          'Получены некорректные данные от сервера. Попробуйте ещё раз.',
+        );
+      }
+      if (data.isEmpty) {
         throw const CatApiException(
           'Сервер вернул пустой ответ. Попробуйте повторить запрос.',
         );
@@ -64,6 +81,15 @@ class CatApiService {
       if (result.isEmpty) {
         throw const CatApiException(
           'Не удалось прочитать данные о котиках. Попробуйте ещё раз.',
+        );
+      }
+
+      if (_isDefaultTheCatApi &&
+          result.every((cat) => cat.primaryBreed == null)) {
+        throw CatApiException(
+          ApiConfig.apiKey.isEmpty
+              ? _missingApiKeyMessage
+              : _invalidApiKeyMessage,
         );
       }
 
@@ -88,7 +114,12 @@ class CatApiService {
       final response = await _dio.get<Object?>('/breeds');
 
       final data = response.data;
-      if (data is! List || data.isEmpty) {
+      if (data is! List) {
+        throw const CatApiException(
+          'Получены некорректные данные о породах. Попробуйте ещё раз.',
+        );
+      }
+      if (data.isEmpty) {
         throw const CatApiException(
           'Сервер вернул пустой список пород. Попробуйте повторить запрос.',
         );
@@ -139,7 +170,9 @@ class CatApiService {
       case DioExceptionType.badResponse:
         final statusCode = error.response?.statusCode;
         if (statusCode == 401 || statusCode == 403) {
-          return 'Ошибка доступа к API. Проверьте ключ API и попробуйте снова.';
+          return ApiConfig.apiKey.isEmpty
+              ? _missingApiKeyMessage
+              : _invalidApiKeyMessage;
         }
         if (statusCode == 429) {
           return 'Слишком много запросов к серверу. Подождите немного и попробуйте снова.';
