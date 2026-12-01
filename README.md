@@ -35,13 +35,24 @@
 
 ## 4. Скриншоты и/или видео
 
-| Главный экран | Детали кота |
-| :---: | :---: |
-| <img src="docs/main_screen.png" width="260" alt="Главный экран" /> | <img src="docs/details_screen.png" width="260" alt="Детали кота" /> |
-
-| Каталог пород | Состояние ошибки |
-| :---: | :---: |
-| <img src="docs/breeds_screen.png" width="260" alt="Каталог пород" /> | <img src="docs/error_screen.png" width="260" alt="Состояние ошибки" /> |
+<table>
+  <tr>
+    <th width="50%">Главный экран</th>
+    <th width="50%">Детали кота</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/main_screen.png" width="100%" alt="Главный экран" /></td>
+    <td align="center"><img src="docs/details_screen.png" width="100%" alt="Детали кота" /></td>
+  </tr>
+  <tr>
+    <th width="50%">Каталог пород</th>
+    <th width="50%">Состояние ошибки</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/breeds_screen.png" width="100%" alt="Каталог пород" /></td>
+    <td align="center"><img src="docs/error_screen.png" width="100%" alt="Состояние ошибки" /></td>
+  </tr>
+</table>
 
 ## 5. APK
 
